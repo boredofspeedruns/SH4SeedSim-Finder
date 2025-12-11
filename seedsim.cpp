@@ -38,38 +38,50 @@ std::array<int, 22> makeDoors(std::uint32_t seed = 0) {
     return doors;
 }
 
-double randomFloat01Clamped(VcRand &rng)
+float oneTruthRandomFloat(VcRand &rng)
 {
-    const double INV_2POW31 = 4.6566129e-10; 
-    const double MAX_VALUE  = 0.99;
+    const float INV_2POW31 = 4.6566129e-10f;
+    const float MIN_VALUE  = 0.0f;
+    const float MAX_VALUE  = 0.99f;
 
-    std::uint32_t rand15  = rng.next();
-    std::uint32_t rand31i = (rand15 | (rand15 << 17)) & 0x7FFFFFFFu;
+    std::uint32_t rand15 = rng.next(); 
 
-    double rand31 = static_cast<double>(rand31i) * INV_2POW31;
+    std::uint32_t mixed = ((rand15 << 11) | rand15) & 0x7FFFFFFFu;
 
-    if (rand31 < 0.0)
-        return 0.0;
-    if (rand31 > MAX_VALUE)
-        return MAX_VALUE;
+    float val = static_cast<float>(static_cast<int32_t>(mixed)) * INV_2POW31;
 
-    return rand31;
+    if (val < MIN_VALUE) val = MIN_VALUE;
+    if (val > MAX_VALUE) val = MAX_VALUE;
+
+    return val;
 }
 
 int chooseRealOneTruthIndex(VcRand &rng, int candidateCount)
 {
     if (candidateCount <= 0) return 0;
 
-    double candidateCountF = static_cast<double>(candidateCount);
-    double scaled          = randomFloat01Clamped(rng) * candidateCountF;
+    float candidateCountF = static_cast<float>(candidateCount);
+    float scaled          = oneTruthRandomFloat(rng) * candidateCountF;
 
-    int passesLeft = static_cast<int>(scaled - 0.49f);
+    float passesF   = scaled - 0.49f;
+    int   passesLeft = static_cast<int>(passesF);
 
-    if (passesLeft < 0) passesLeft = 0;
-    if (passesLeft >= candidateCount) passesLeft = candidateCount - 1;
+    if (passesLeft < 0)
+        passesLeft = 0;
 
-    return passesLeft;
+    int idx = 0;
+    while (true)
+    {
+        int prev = passesLeft--;
+        if (prev <= 0)
+            return idx;
+
+        ++idx;
+        if (idx >= candidateCount)
+            idx = 0;
+    }
 }
+
 
 int main(int argc, char* argv[]) {
     while (true) {
